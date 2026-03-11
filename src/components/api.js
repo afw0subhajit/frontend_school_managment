@@ -5,7 +5,7 @@ import axios from "axios";
 // Change baseURL here when deploying — nowhere else needed.
 // ============================================================
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api",
   headers: {
     "Content-Type": "application/json",
     "Accept":       "application/json",
@@ -14,7 +14,7 @@ const api = axios.create({
 
 // ── Request interceptor (attach auth token when ready) ─────
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("auth_token");
+  const token = localStorage.getItem("ss-token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -183,4 +183,26 @@ export async function bootstrapData() {
     periods:  periods.data,
     routines: routines.data,
   };
+}
+
+// ============================================================
+// AUTH API
+// ============================================================
+export const authApi = {
+  login:  (payload) => api.post("/auth/login",  payload),
+  logout: ()        => api.post("/auth/logout"),
+  me:     ()        => api.get("/auth/me"),
+
+  getPermissions:  ()        => api.get("/auth/permissions"),
+  savePermissions: (payload) => api.post("/auth/permissions", { permissions: payload }),
+  registerSchool:  (payload) => api.post("/auth/register-school", payload),
+};
+
+// ── Attach Bearer token if present ──────────────────────────
+export function setAuthToken(token) {
+  if (token) {
+    api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+  } else {
+    delete api.defaults.headers.common["Authorization"];
+  }
 }
